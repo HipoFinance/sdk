@@ -216,3 +216,24 @@ void test('keeps a participation’s rejected, accepted and accrued dicts opaque
     participationDictionaryValue.serialize(parsed, written)
     assert.ok(written.endCell().equals(stored))
 })
+
+void test('get_auction_close reads status, close, base close and participate_since in order', async () => {
+    const treasury = Treasury.createFromAddress(someAddress)
+    let called: { name: string; args: TupleItem[] } | undefined
+    const provider = {
+        get: (name: string, args: TupleItem[]) => {
+            called = { name, args }
+            return Promise.resolve({
+                stack: new TupleReader([int(1n), int(1_795_356_000n), int(1_795_355_460n), int(1_795_369_860n)]),
+            })
+        },
+    } as unknown as ContractProvider
+    const c = await treasury.getAuctionClose(provider, 1_795_378_952n)
+    assert.deepEqual(called, { name: 'get_auction_close', args: [int(1_795_378_952n)] })
+    assert.deepEqual(c, {
+        status: 1n,
+        close: 1_795_356_000n,
+        baseClose: 1_795_355_460n,
+        participateSince: 1_795_369_860n,
+    })
+})

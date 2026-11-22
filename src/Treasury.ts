@@ -26,6 +26,29 @@ export interface Times {
     stakeHeldFor: bigint
 }
 
+/**
+ * The soft close of the next round's loan auction, from `get_auction_close`. New bids stop at `close`:
+ * normally `baseClose`, four hours before `participateSince`, moved later by a bid in its last 15 minutes.
+ * Always compare against min(`close`, `participateSince`): a config change can move `participateSince`
+ * before a stored close. From the close until `participateSince` a borrower may only shrink its own
+ * standing request: never a larger loan, never a lower exact price per GRAM
+ * (`minPayment * oldLoan >= oldMinPayment * loan`), never past another request, and `maxStake` not raised (0 is uncapped).
+ *
+ * - status 0: the next round, nobody has bid yet; anyone may bid until `participateSince`, and a first bid at
+ *   or after `baseClose` - 15 minutes sets the close to 15 minutes after it.
+ * - status 1: the next round, open; new bids while now < min(`close`, `participateSince`), shrink revisions
+ *   of a standing request from `close` until `participateSince`.
+ * - status 2: any other round, or the next round once it is past `Open`; nobody may bid, and the times are 0.
+ *
+ * Times are unix seconds.
+ */
+export interface AuctionClose {
+    status: bigint
+    close: bigint
+    baseClose: bigint
+    participateSince: bigint
+}
+
 export enum ParticipationState {
     Open,
     Distributing,
@@ -102,6 +125,11 @@ export interface Participation {
     totalRecovered?: bigint
     currentVsetHash?: bigint
     stakeHeldFor?: bigint
+    /**
+     * When the stake is released, for a round past `Open`. For an `Open` round, on a treasury with the soft
+     * close, this slot holds the stored auction close instead (0 until a bid extends it); read
+     * `getAuctionClose` for that.
+     */
     stakeHeldUntil?: bigint
 }
 
@@ -355,6 +383,22 @@ export class Treasury implements Contract {
             currentVsetHash: stack.readBigNumber(),
             stakeHeldFor: stack.readBigNumber(),
             stakeHeldUntil: stack.readBigNumber(),
+        }
+    }
+
+    /**
+     * The next round's auction close; see `AuctionClose`. Throws against a treasury older than the soft-close
+     * release, which has no `get_auction_close`.
+     */
+    async getAuctionClose(provider: ContractProvider, roundSince: bigint): Promise<AuctionClose> {
+        const tb = new TupleBuilder()
+        tb.writeNumber(roundSince)
+        const { stack } = await provider.get('get_auction_close', tb.build())
+        return {
+            status: stack.readBigNumber(),
+            close: stack.readBigNumber(),
+            baseClose: stack.readBigNumber(),
+            participateSince: stack.readBigNumber(),
         }
     }
 

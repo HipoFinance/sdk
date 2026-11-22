@@ -12,7 +12,7 @@ The [sdk-example](https://github.com/HipoFinance/sdk-example) project uses this 
 
 `Wallet` provides access to jetton wallet state, in particular hGRAM balance (formerly hTON).
 
-`Treasury` has the functionality to parse the current state of Hipo Treasury, including the hGRAM/GRAM exchange rate fields (`currentRate`, `previousRate`, and `windowDuration` — the interval those two grew over, which is what an APY should be annualised by, and which spans two settlement releases rather than one round), the intermediate observation `midRate`/`midRound`, the deficit counter, round times, fees, participations, and loan/collection/bill addresses.
+`Treasury` has the functionality to parse the current state of Hipo Treasury, including the hGRAM/GRAM exchange rate fields (`currentRate`, `previousRate`, and `windowDuration` — the interval those two grew over, which is what an APY should be annualised by, and which spans two settlement releases rather than one round), the intermediate observation `midRate`/`midRound`, the deficit counter, round times, the loan auction's soft close (`getAuctionClose`), fees, participations, and loan/collection/bill addresses.
 
 Do not annualise the rate pair by hand. `computeApy(state)` returns the figure to display — growth
 over the treasury's published window, which spans two settlement releases and is therefore about
