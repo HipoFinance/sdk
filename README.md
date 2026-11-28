@@ -23,4 +23,15 @@ to disagree, because that gap is the smoothing working.
 
 `Helpers` create deposit/unstake messages for TonConnect, and `minimumDepositAmount` computes the smallest deposit that the treasury will accept at the current exchange rate.
 
+To quote a deposit, read `getTreasuryState` and `getPendingTake`. A deposit of `c` nano-GRAM (after fees) mints `floor(c * totalTokens / (totalCoins + pendingTake))` nano-hGRAM, where `pendingTake` (net of the governance fee) is what `getPendingTake` returns. While its `deciding` is true the treasury refuses deposits with exit code 111 and they bounce, so wait. Pass `pendingTake` as the third argument of `minimumDepositAmount`; left out it is 0, the price before the 2026-11-28 treasury release.
+
+```ts
+const { totalCoins, totalTokens } = await treasury.getTreasuryState()
+const { pendingTake, deciding } = await treasury.getPendingTake()
+if (!deciding) {
+    const minimum = minimumDepositAmount(totalCoins, totalTokens, pendingTake)
+    const minted = (c * totalTokens) / (totalCoins + pendingTake)
+}
+```
+
 > Terminology: GRAM is the network coin (formerly Toncoin/TON) and hGRAM is Hipo's liquid staking token (formerly hTON). The network is still the TON blockchain.

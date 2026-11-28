@@ -237,3 +237,20 @@ void test('get_auction_close reads status, close, base close and participate_sin
         participateSince: 1_795_369_860n,
     })
 })
+
+void test('get_pending_take reads pendingTake and deciding', async () => {
+    const treasury = Treasury.createFromAddress(someAddress)
+    let called: string | undefined
+    const provider = {
+        get: (name: string) => {
+            called = name
+            return Promise.resolve({ stack: new TupleReader([int(5_234_115_948_510n), int(0n)]) })
+        },
+    } as unknown as ContractProvider
+    assert.deepEqual(await treasury.getPendingTake(provider), { pendingTake: 5_234_115_948_510n, deciding: false })
+    assert.equal(called, 'get_pending_take')
+    assert.deepEqual(await treasury.getPendingTake(providerReturning([int(7n), int(-1n)])), {
+        pendingTake: 7n,
+        deciding: true,
+    })
+})

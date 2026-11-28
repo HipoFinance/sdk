@@ -9,8 +9,13 @@ export const opDepositCoins = 0x3d3761a6
 export const opUnstakeTokens = 0x595f07bc
 
 // Thrown by the treasury when a deposit is too small to mint at least one
-// token nano-unit at the current exchange rate. See minimumDepositAmount in Helpers.
+// token nano-unit at the deposit price. See minimumDepositAmount in Helpers.
 export const errDepositTooSmall = 110
+
+// Thrown by the treasury on a deposit while a round's loans are being decided,
+// about 0 to 3 seconds once per round. A bounceable deposit comes back. See the
+// deciding flag of Treasury.getPendingTake.
+export const errDecidingLoans = 111
 
 // Recommended gas prepayments. They are intentionally above the current dynamic
 // fees returned by Treasury.getTreasuryFees — the unused remainder is returned

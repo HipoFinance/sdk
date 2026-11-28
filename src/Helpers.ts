@@ -13,8 +13,13 @@ export function maxAmountToStake(tonBalance: bigint): bigint {
 // errDepositTooSmall (110). Pass totalCoins and totalTokens from
 // Treasury.getTreasuryState. In practice this is a few nanograms, but checking
 // it client-side avoids an on-chain bounce for dust amounts.
-export function minimumDepositAmount(totalCoins: bigint, totalTokens: bigint): bigint {
-    return (totalCoins + totalTokens - 1n) / totalTokens
+//
+// Since the 2026-11-28 treasury release a deposit of c mints
+// floor(c * totalTokens / (totalCoins + pendingTake)), so the least c is
+// ceil((totalCoins + pendingTake) / totalTokens). Pass pendingTake from
+// Treasury.getPendingTake; the default 0n is the price before that release.
+export function minimumDepositAmount(totalCoins: bigint, totalTokens: bigint, pendingTake = 0n): bigint {
+    return (totalCoins + pendingTake + totalTokens - 1n) / totalTokens
 }
 
 interface TonConnectMessage {

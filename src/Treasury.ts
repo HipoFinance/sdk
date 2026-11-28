@@ -139,6 +139,18 @@ export interface TreasuryFees {
     unstakeAllTokensFee: bigint
 }
 
+/** What `getPendingTake` returns: what a deposit is priced with, and whether deposits are refused now. */
+export interface PendingTake {
+    /**
+     * The pending take of every round that still owes its reward, in nano-GRAM, net of the current
+     * governance fee. A deposit of `c` nano-GRAM (after fees) mints
+     * `floor(c * totalTokens / (totalCoins + pendingTake))` nano-hGRAM.
+     */
+    pendingTake: bigint
+    /** True while a round is distributing: the treasury refuses deposits (exit code 111) and they bounce, so wait. */
+    deciding: boolean
+}
+
 export interface TreasuryConfig {
     totalCoins: bigint
     totalTokens: bigint
@@ -478,6 +490,21 @@ export class Treasury implements Contract {
             requestLoanFee: stack.readBigNumber(),
             depositCoinsFee: stack.readBigNumber(),
             unstakeAllTokensFee: stack.readBigNumber(),
+        }
+    }
+
+    /**
+     * Reads `get_pending_take`: the part of the pool that is not yet in `totalCoins` but is already owed to
+     * it, which the treasury adds to `totalCoins` when it prices a deposit. A deposit of `c` nano-GRAM mints
+     * `floor(c * totalTokens / (totalCoins + pendingTake))` nano-hGRAM. While `deciding` is true the treasury
+     * refuses deposits with exit code 111 and they bounce. It throws against a treasury older than the
+     * 2026-11-28 release.
+     */
+    async getPendingTake(provider: ContractProvider): Promise<PendingTake> {
+        const { stack } = await provider.get('get_pending_take', [])
+        return {
+            pendingTake: stack.readBigNumber(),
+            deciding: stack.readBoolean(),
         }
     }
 

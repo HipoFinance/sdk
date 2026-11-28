@@ -3,6 +3,17 @@
 Newest first. What changed, why, and what was declined or left open. Releases before this file are in
 `git log` and the GitHub tags.
 
+## Unreleased — `getPendingTake` for the deposit price
+
+- `Treasury.getPendingTake()` reads the treasury's `get_pending_take` (`pendingTake`, `deciding`). Since
+  the 2026-11-28 release a deposit of `c` mints `floor(c * totalTokens / (totalCoins + pendingTake))`,
+  and while `deciding` is true the treasury refuses deposits (exit code 111) and they bounce. It throws
+  against an older treasury.
+- `minimumDepositAmount(totalCoins, totalTokens, pendingTake = 0n)` takes the pending take as an optional
+  third argument, so existing callers are unchanged; pass it to get the least deposit that mints one
+  nano-hGRAM at the new price. No other helper converts a deposit to tokens.
+- `errDecidingLoans = 111` beside `errDepositTooSmall`, for the deposit refused while loans are decided.
+
 ## 8.1.0 — 2026-11-23 — `getAuctionClose` for the treasury's soft close
 
 - `Treasury.getAuctionClose(roundSince)` reads the treasury's `get_auction_close` (status, close, base
