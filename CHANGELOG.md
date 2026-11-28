@@ -3,7 +3,7 @@
 Newest first. What changed, why, and what was declined or left open. Releases before this file are in
 `git log` and the GitHub tags.
 
-## Unreleased — `getPendingTake` for the deposit price
+## 8.2.0 — 2026-11-28 — `getPendingTake` for the deposit price
 
 - `Treasury.getPendingTake()` reads the treasury's `get_pending_take` (`pendingTake`, `deciding`). Since
   the 2026-11-28 release a deposit of `c` mints `floor(c * totalTokens / (totalCoins + pendingTake))`,
