@@ -23,6 +23,8 @@ to disagree, because that gap is the smoothing working.
 
 `Helpers` create deposit/unstake messages for TonConnect, and `minimumDepositAmount` computes the smallest deposit that the treasury will accept at the current exchange rate.
 
+`getLoanRequest` gives a borrower's request in a round, including the seat fee snapshotted into it (`seatFee`, from the treasury's seat fee release on), which a shrink after the auction's close must state.
+
 To quote a deposit, read `getTreasuryState` and `getPendingTake`. A deposit of `c` nano-GRAM (after fees) mints `floor(c * totalTokens / (totalCoins + pendingTake))` nano-hGRAM, where `pendingTake` (net of the governance fee) is what `getPendingTake` returns. While its `deciding` is true the treasury refuses deposits with exit code 111 and they bounce, so wait. Pass `pendingTake` as the third argument of `minimumDepositAmount`; left out it is 0, the price before the 2026-11-28 treasury release.
 
 ```ts

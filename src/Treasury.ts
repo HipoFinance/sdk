@@ -76,6 +76,11 @@ export interface Request {
      * treasury's stake-cap release, which the treasury reads as uncapped.
      */
     maxStake?: bigint
+    /**
+     * The seat fee snapshotted into the request, the one it is charged at settlement. Absent on a request
+     * stored before the treasury's seat fee release, which the treasury reads as 0.
+     */
+    seatFee?: bigint
     newStakeMsg: Cell
 }
 
@@ -91,6 +96,12 @@ export interface LoanRequest {
     requestFee: bigint
     /** The borrower's cap on loan + accrue + collateral, 0n for none. */
     maxStake: bigint
+    /**
+     * The seat fee snapshotted into the request: what a shrink-only revision after the close must state
+     * (errSeatFeeMismatch otherwise). 0n for a request stored before the treasury's seat fee release.
+     * Undefined from a treasury before that release, whose get_loan_request returns nine values.
+     */
+    seatFee?: bigint
 }
 
 export interface Participation {
@@ -235,8 +246,13 @@ export const requestDictionaryValue: DictionaryValue<Request> = {
             .storeCoins(src.accrueAmount)
             .storeCoins(src.stakeAmount)
             .storeUint(src.requestFee, 16)
-        if (src.maxStake !== undefined) {
-            builder.storeCoins(src.maxStake)
+        // seat_fee can only follow max_stake, so a request with a seat fee always writes max_stake (0n, no
+        // cap, when absent), as the treasury's own pack_request does
+        if (src.maxStake !== undefined || src.seatFee !== undefined) {
+            builder.storeCoins(src.maxStake ?? 0n)
+        }
+        if (src.seatFee !== undefined) {
+            builder.storeCoins(src.seatFee)
         }
         builder.storeRef(src.newStakeMsg)
     },
@@ -253,6 +269,10 @@ export const requestDictionaryValue: DictionaryValue<Request> = {
         // max_stake is the last field and only requests stored since the stake-cap release carry it
         if (src.remainingBits > 0) {
             request.maxStake = src.loadCoins()
+        }
+        // seat_fee follows it on requests stored since the seat fee release
+        if (src.remainingBits > 0) {
+            request.seatFee = src.loadCoins()
         }
         request.newStakeMsg = src.loadRef()
         return request
@@ -424,7 +444,9 @@ export class Treasury implements Contract {
      * `stage` cannot tell: `participation::open` is also 0. Until 6.2.0 this read the tuple as
      * if that flag were not there, so every field came back one position off.
      *
-     * The ninth value, `max_stake`, is the borrower's cap on the loan's total stake, 0n for none.
+     * The ninth value, `max_stake`, is the borrower's cap on the loan's total stake, 0n for none. The tenth,
+     * `seat_fee`, is the seat fee snapshotted into the request (from the treasury's seat fee release on;
+     * `seatFee` is undefined against an older treasury, which returns nine values).
      */
     async getLoanRequest(
         provider: ContractProvider,
@@ -444,6 +466,8 @@ export class Treasury implements Contract {
         const stakeAmount = stack.readBigNumber()
         const requestFee = stack.readBigNumber()
         const maxStake = stack.readBigNumber()
+        // appended by the seat fee release; a treasury before it returns nine values
+        const seatFee = stack.remaining > 0 ? stack.readBigNumber() : undefined
         if (!found) {
             return undefined
         }
@@ -456,6 +480,7 @@ export class Treasury implements Contract {
             stakeAmount,
             requestFee,
             maxStake,
+            ...(seatFee === undefined ? {} : { seatFee }),
         }
     }
 

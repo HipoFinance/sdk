@@ -3,6 +3,19 @@
 Newest first. What changed, why, and what was declined or left open. Releases before this file are in
 `git log` and the GitHub tags.
 
+## 8.3.0 — 2026-12-04 — The seat fee in loan requests
+
+- `LoanRequest.seatFee` (from `getLoanRequest`) and `Request.seatFee` (a stored request in
+  `getParticipation`): the seat fee snapshotted into the request, from the treasury's seat fee release
+  on. A shrink-only revision after the close must state this value or the treasury refuses it.
+  `getLoanRequest` reads it when the treasury returns ten values and leaves it undefined against an older
+  treasury; a stored request without it (stored before the release) has none, which the treasury reads
+  as 0. The stored request serializes it after `maxStake`.
+- `errSeatFeeMismatch = 112` (a request stating a seat fee the treasury would not store) and
+  `errSeatFeeChangeWindow = 113` (the governor changing the fee while bids can land).
+- Left open: `getTreasuryState` still reads up to `midRound`; the seat fee itself (index 31) is not
+  exposed here yet.
+
 ## 8.2.0 — 2026-11-28 — `getPendingTake` for the deposit price
 
 - `Treasury.getPendingTake()` reads the treasury's `get_pending_take` (`pendingTake`, `deciding`). Since

@@ -17,6 +17,16 @@ export const errDepositTooSmall = 110
 // deciding flag of Treasury.getPendingTake.
 export const errDecidingLoans = 111
 
+// Thrown by the treasury's request_loan when the seat fee the request states (an optional field after
+// max_stake, absent read as 0) is not the fee it would store: get_treasury_state's seat_fee for a new bid
+// or a revision before the close, the request's own snapshot (LoanRequest.seatFee) for a shrink after it.
+// From the treasury's seat fee release on. A bounceable request comes back.
+export const errSeatFeeMismatch = 112
+
+// Thrown by the treasury's set_seat_fee when the governor changes the fee while a normal bid can still
+// land for the round open for bids. From the seat fee release on.
+export const errSeatFeeChangeWindow = 113
+
 // Recommended gas prepayments. They are intentionally above the current dynamic
 // fees returned by Treasury.getTreasuryFees — the unused remainder is returned
 // as gas excess, so overpaying here only adds a safety margin against gas-price

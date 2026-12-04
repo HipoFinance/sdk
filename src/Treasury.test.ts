@@ -150,6 +150,39 @@ void test('get_loan_request reads max_stake', async () => {
     assert.equal(r.maxStake, 400_000_000_000_000n)
 })
 
+void test('get_loan_request reads the seat fee a treasury from the seat fee release appends', async () => {
+    const treasury = Treasury.createFromAddress(someAddress)
+    const r = await treasury.getLoanRequest(
+        providerReturning([...loanRequestTuple(true, 2n, 0n), int(20_000_000_000n)]),
+        1n,
+        otherAddress,
+    )
+    assert.ok(r)
+    assert.equal(r.seatFee, 20_000_000_000n)
+    assert.equal(r.maxStake, 0n)
+    const old = await treasury.getLoanRequest(providerReturning(loanRequestTuple(true, 2n, 0n)), 1n, otherAddress)
+    assert.ok(old)
+    assert.equal(old.seatFee, undefined)
+})
+
+void test('a stored request with a seat fee but no max_stake writes max_stake 0 before it', () => {
+    const request = {
+        minPayment: 400_000_000_000n,
+        borrowerRewardShare: 1799n,
+        loanAmount: 300_000_000_000_000n,
+        accrueAmount: 0n,
+        stakeAmount: 501_000_000_000n,
+        requestFee: 0n,
+        seatFee: 5n,
+        newStakeMsg: beginCell().endCell(),
+    }
+    const b = beginCell()
+    requestDictionaryValue.serialize(request, b)
+    const parsed = requestDictionaryValue.parse(b.endCell().beginParse())
+    assert.equal(parsed.maxStake, 0n)
+    assert.equal(parsed.seatFee, 5n)
+})
+
 void test('get_loan_request is undefined when the treasury says not found', async () => {
     const treasury = Treasury.createFromAddress(someAddress)
     const notFound = [int(0n), int(0n), int(0n), int(0n), int(0n), int(0n), int(0n), int(0n), int(0n)]
@@ -166,7 +199,13 @@ void test('a stored request round-trips with and without max_stake', () => {
         requestFee: 0n,
         newStakeMsg: beginCell().storeUint(7, 8).endCell(),
     }
-    for (const request of [base, { ...base, maxStake: 0n }, { ...base, maxStake: 400_000_000_000_000n }]) {
+    for (const request of [
+        base,
+        { ...base, maxStake: 0n },
+        { ...base, maxStake: 400_000_000_000_000n },
+        { ...base, maxStake: 0n, seatFee: 0n },
+        { ...base, maxStake: 400_000_000_000_000n, seatFee: 20_000_000_000n },
+    ]) {
         const b = beginCell()
         requestDictionaryValue.serialize(request, b)
         const parsed = requestDictionaryValue.parse(b.endCell().beginParse())
